@@ -8,7 +8,7 @@ def test_drop_notes_column_dropped():
     df = pd.DataFrame({'A': [1, 2, 3], 'B': [4, 5, 6], 'notes': ['note1', 'note2', 'note3']})
 
     # Call the drop_notes function
-    main.drop_notes(df)
+    df = main.drop_notes(df)
     
     # Assert that 'notes' column is dropped
     columns = df.columns.to_list()
@@ -81,3 +81,49 @@ def test_remove_newlines_shape_is_unchanged():
 
     # Assert that the shape of the DataFrame is unchanged
     assert result.shape == (2, 2)
+
+
+# Test drop_and_one_hot_encode_red_wine
+def test_drop_and_one_hot_encode_red_wine_creates_column_and_drops_variety():
+    df = pd.DataFrame({
+        'variety': ['Red Wine', 'White Wine', 'Red Wine', 'Rosé'],
+        'other': [1, 2, 3, 4]
+    })
+    result = main.drop_and_one_hot_encode_red_wine(df)
+    # 'Red_Wine' column should exist
+    assert 'Red_Wine' in result.columns
+    # 'variety' column should be dropped
+    assert 'variety' not in result.columns
+    # Values should be 1 for 'Red Wine', 0 otherwise
+    assert result['Red_Wine'].tolist() == [1, 0, 1, 0]
+
+def test_drop_and_one_hot_encode_red_wine_no_variety_column():
+    df = pd.DataFrame({
+        'other': [1, 2, 3]
+    })
+    result = main.drop_and_one_hot_encode_red_wine(df)
+    # Should not add 'Red_Wine' column if 'variety' does not exist
+    assert 'Red_Wine' not in result.columns
+    # Should not remove any columns
+    assert result.equals(df)
+
+def test_drop_and_one_hot_encode_red_wine_dataframe_shape():
+    df = pd.DataFrame({
+        'variety': ['Red Wine', 'White Wine'],
+        'foo': [10, 20]
+    })
+    result = main.drop_and_one_hot_encode_red_wine(df)
+    # Should have same number of rows, one less column (variety replaced by Red_Wine)
+    assert result.shape == (2, 2)
+    assert 'foo' in result.columns
+    assert 'Red_Wine' in result.columns
+
+def test_drop_and_one_hot_encode_red_wine_original_dataframe_unchanged():
+    df = pd.DataFrame({
+        'variety': ['Red Wine', 'White Wine'],
+        'foo': [10, 20]
+    })
+    df_copy = df.copy(deep=True)
+    _ = main.drop_and_one_hot_encode_red_wine(df)
+    # Original DataFrame should not be modified
+    assert df.equals(df_copy)
